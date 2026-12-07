@@ -13,7 +13,7 @@ flowchart LR
 
 ### Modelo de dados
 
-**Sala:** id aleatório, nome, id do mapa ativo.
+**Sala:** id aleatório, nome, id do mapa ativo, entrada aberta/fechada e convites individuais com validade e estado.
 
 **Membro:** id, nome de exibição, papel (mestre/jogador), hash SHA-256 do token aleatório, ficha opcional e posição `(x,y)` em percentuais do tabuleiro.
 
@@ -41,8 +41,8 @@ A identidade do membro não é enviada pelo cliente como autoridade: o servidor 
 ## Fluxo de entrada
 
 1. Criador chama `POST /api/rooms`, recebe `roomId` e token de mestre.
-2. Link contém **somente** `?room=<codigo>` (sem token de sessão).
-3. Outro jogador chama `POST /api/rooms/:room/join` e recebe token próprio.
+2. O mestre emite um convite; o link usa `?room=<codigo>#invite=<segredo-do-convite>`, sem token de sessão.
+3. Outro jogador chama `POST /api/rooms/:room/join` com o convite de uso único e recebe token próprio.
 4. Ambos pedem o estado autenticado e abrem WebSocket com subprotocolos `arcane-v1` e `auth.<token>`.
 5. Durable Object verifica token, aceita conexão, envia snapshot e sincroniza alterações de ficha, chat, rolagem e posição.
 
@@ -57,7 +57,7 @@ A identidade do membro não é enviada pelo cliente como autoridade: o servidor 
 ## Evolução planejada
 
 - **0.2.1:** Testes automatizados E2E, limites de taxa, controles de admissão e expulsão, revogação de sessão, backup/exportação.
-- **0.3:** Grade configurável, foco e zoom, múltiplos mapas, inventário básico e preparação de cenas.
+- **0.3:** Grade alternável, teclado/toque, controle de entrada e convites individuais. Múltiplos mapas, zoom, inventário e cenas continuam no roadmap.
 - **0.4:** Iniciativa, rolagens com modificadores, histórico de combate, ferramentas de mestre.
 - **0.5:** Névoa de guerra, iluminação simples e ambientação sonora opcional.
 
