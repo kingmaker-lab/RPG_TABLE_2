@@ -1,79 +1,35 @@
 # 🐉 Arcane Table | The Workshop
 
-**Versão de estrutura 0.2**. Um MVP de mesa virtual de RPG pelo navegador, **sem 3D**. Até **1 mestre + 8 jogadores** por sala. O primeiro protótipo local do criador de fichas foi preservado em `legacy/criador-v01.html`.
+**0.3 · beta fechada.** Mesa de RPG 2D pelo navegador para até **1 mestre + 8 jogadores** por sala. Não depende de R2 no ambiente de beta.
 
-## Incluído nesta versão
+- **Mestre:** abre sala com um código privado de criação, emite e revoga convites individuais e pode fechar entradas ou remover participantes. O código do mestre **não** é para compartilhar.
+- **Jogador:** abre seu link individual, informa o nome e entra. Convites expiram em 48 horas e funcionam uma só vez. Reabrir a mesma sala no mesmo navegador reutiliza a sessão; para trocar de dispositivo sem a sessão, solicite novo convite.
+- **Mesa:** fichas com PV, CA, atributos e modificadores, chat, dados gerados pelo servidor e tokens na grade. Mobilidade por arrasto, setas, botões direcionais e toque.
+- **Sem upload de imagens na beta pública:** mesa usa grade e tokens com letras. Mapas enviados e retratos ficam para uma fase posterior; o servidor ainda suporta mídia privada quando existe um binding R2 autorizado.
 
-- Criar salas privadas por **link de convite** (quem tem o link pode tentar ingressar).
-- Identidade de mestre e jogadores com tokens de sessão por navegador.
-- Chat de texto sincronizado por WebSocket; resultados de dados gerados pelo servidor (d4, d6, d8, d10, d12, d20).
-- Ficha básica com espécie, classe, nível, atributos, PV, CA, história e **foto enviada pelo jogador**.
-- Mapa 2D, upload de imagem pelo mestre, token circular com a foto, arrastar/soltar, ou clicar para mover o próprio token.
-- Estado da sala, posição dos tokens, fichas e últimas 120 mensagens persistidos via Durable Objects (SQLite).
-- Imagens persistidas em bucket privado R2 e servidas mediante autorização do participante.
-- UI responsiva para desktop e celular, usando HTML/CSS/TypeScript. Não há modelos 3D.
+## Rodar e testar localmente
 
-## Organização
-
-```text
-arcane-table-v02/
-├── index.html               # UI das salas, mesa e editor de ficha
-├── src/
-│   ├── client/
-│   │   ├── main.ts          # Frontend: conexão, ficha, chat, mapa 2D
-│   │   └── styles.css       # Tema visual
-│   └── server/
-│       └── index.ts         # Worker e classe GameRoom (Durable Object)
-├── cloudflare.config.ts     # Deploy com cf (CLI beta)
-├── vite.config.ts           # Servidor de desenvolvimento/bundler
-├── docs/
-│   ├── ARQUITETURA.md       # Diagramas, limites, segurança e roadmap
-│   └── API.md               # Protocolo HTTP e WebSocket
-├── legacy/criador-v01.html  # Criador standalone anterior
-├── package.json
-└── tsconfig.json
-```
-
-## Como executar
-
-> **Pré-requisitos:** Node.js 22.18+ e npm; `cf` (Cloudflare CLI) requer esta versão mínima. A CLI `cf` e `cloudflare.config.ts` ainda são beta.
-
-No terminal:
+Node.js 22.18+ e npm. O criador de fichas anterior permanece em `legacy/criador-v01.html`.
 
 ```bash
-cd arcane-table-v02
-npm install
-npm run dev
-```
-
-O comando `cf dev` aciona o Vite/Cloudflare plugin. Abra a URL local informada no terminal e use duas abas ou navegadores para criar e entrar na mesma sala. O backend deve funcionar **localmente com simulação de Durable Object e R2**, sem publicar. A configuração do CLI pode exigir ajustes quando houver mudanças no beta.
-
-Para construir e publicar na conta Cloudflare:
-
-```bash
+npm ci
 npm run check
-npm run build
-npx cf auth login
-npm run deploy
+printf 'BETA_CODE=codigo-local-ficticio\n' > .dev.vars
+npm run dev -- --host 127.0.0.1
 ```
 
-O bucket R2 `arcane-table-media` precisa existir na conta e estar vinculado. Consulte `cf cli search "create r2 bucket"` para obter o comando atualizado de provisionamento. Nenhum bucket foi criado nem Worker publicado por este pacote.
+Abra a URL informada, crie uma mesa e gere um link por jogadora/jogador. Para verificar o ingresso como outra pessoa, abra o convite em uma janela anônima ou perfil separado. Em outro terminal, com o servidor rodando:
 
-## Segurança e limitações deliberadas
+```bash
+ARCANE_BETA_CODE=codigo-local-ficticio npm run test:integration
+npm run build:beta
+```
 
-- **Somente protótipo para testes fechados.** Sem cadastro permanente, banimento, revalidação de sessão ou revogação de token. O segredo de sessão é salvo no `localStorage` do navegador. Use HTTPS em produção.
-- Quem obtiver o link da sala pode ingressar como jogador até o limite. Em produção adicionar convite individual, autorização persistente e controle de participantes pelo mestre.
-- O servidor verifica permissões: apenas mestre altera mapa; jogadores alteram somente sua ficha e seu token; mestre pode arrastar tokens dos outros.
-- Upload limitado a formatos PNG/JPEG/WebP e 5 MB para retratos, 10 MB para mapas. O backend verifica assinatura básica do formato e guarda os arquivos em R2 privado. Para abrir a plataforma ao público adicionar processamento/re-encoding de imagens, dimensionamento e política de conteúdo.
-- Sem rate limiting por IP ou por sessão ainda. Antes de expor publicamente adicionar limitação de chat, entradas, upload e criação de salas, métricas e logs com anonimização.
-- O chat retém **somente 120 mensagens** por sala. Não há backup/exportação automática nesta versão.
-- **Não há suporte oficial completo de regras D&D 5e**: atributos e rolagens são genéricos; não incluímos conteúdo proprietário de livros oficiais.
-- Fichas ficam vinculadas à **sala e à sessão local**, ainda não são uma biblioteca de personagens reutilizáveis entre campanhas.
+`build:beta` gera `dist/arcane-table-beta.mjs` a partir do build do Vite. O módulo reúne os arquivos da interface e o Worker, sem chaves ou dados de jogadores. `.dev.vars` é local e não deve ser versionado.
 
-## Status de validação desta entrega
+## Dados e limites
 
-Os arquivos foram organizados e a **sintaxe** TypeScript foi verificada por transpiração local. Neste ambiente o registro npm estava inacessível e o Node instalado era 22.16.0, abaixo do mínimo de `cf`. Por isso **não foi possível instalar dependências, fazer o build oficial nem testar o multiplayer end-to-end**. O funcionamento de produção ainda deve ser validado em um ambiente com as dependências e bindings configurados.
+Código de criação em segredo do Worker; ficha, posição, convite e chat ficam no Durable Object SQLite da sala. O link de convite guarda o token no fragmento; na entrada, o cliente o envia por POST. O servidor armazena o hash do token, não o token recuperável. O chat guarda as últimas 120 mensagens. Sessões dependem do navegador; a beta não tem cadastro permanente, exportação ou recuperação de conta, e não é uma implementação completa de D&D 5e. Use dados fictícios no teste.
 
-## Próximo passo
-
-Testar duas conexões simultâneas, upload e movimentação; depois adicionar controle de entrada pelo mestre, névoa de guerra e um inventário leve, mantendo o sistema leve.
+- [Arquitetura e permissões](docs/ARQUITETURA.md)
+- [API e WebSocket](docs/API.md)

@@ -2,7 +2,7 @@ import { bindings, defineConfig, exports } from "cf/config";
 import * as entrypoint from "./src/server/index.ts" with { type: "cf-worker" };
 
 // Cloudflare CLI (cf), configuração em TypeScript.
-// Uma Durable Object por sala e bucket privado para mapas/retratos.
+// Uma Durable Object SQLite por sala. A beta é publicada sem R2.
 export default defineConfig({
   worker: {
     name: "arcane-table",
@@ -17,7 +17,7 @@ export default defineConfig({
     },
     env: {
       ROOMS: bindings.durableObject({ worker: "arcane-table", exportName: "GameRoom" }),
-      MEDIA: bindings.r2({ name: "arcane-table-media" }),
+      BETA_CODE: bindings.secret(),
     },
     observability: {
       enabled: true,
