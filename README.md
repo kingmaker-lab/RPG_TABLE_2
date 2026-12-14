@@ -9,14 +9,16 @@
 
 ## Rodar e testar localmente
 
-Node.js 22.18+ e npm. O criador de fichas anterior permanece em `legacy/criador-v01.html`.
+Node.js 22.18+ e npm. Use uma cópia local separada, sem credenciais nem dados de uma mesa real. O criador de fichas anterior permanece em `legacy/criador-v01.html`.
 
 ```bash
 npm ci
 npm run check
-printf 'BETA_CODE=codigo-local-ficticio\n' > .dev.vars
-npm run dev -- --host 127.0.0.1
+(set -C; printf 'BETA_CODE=codigo-local-ficticio\n' > .dev.vars) &&
+  npm run dev -- --host 127.0.0.1
 ```
+
+Se `.dev.vars` já existir, o comando acima para sem sobrescrevê-lo. Para um novo teste, use outra cópia isolada em vez de reutilizar um segredo. O endpoint `/api/health` informa a versão e se a mídia está habilitada, sem criar uma sala.
 
 Abra a URL informada, crie uma mesa e gere um link por jogadora/jogador. Para verificar o ingresso como outra pessoa, abra o convite em uma janela anônima ou perfil separado. Em outro terminal, com o servidor rodando:
 
